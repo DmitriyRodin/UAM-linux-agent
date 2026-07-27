@@ -2,25 +2,34 @@
 #include <iostream>
 #include <memory>
 
-#include "IProcessMonitor.hpp"
-#include "LinuxProcessMonitor.hpp"
+#include "IProcessMonitor.h"
+#include "LinuxProcessMonitor.h"
+#include "SqliteLogger.h"
 
 std::atomic<bool> g_stop_requested{false};
 
-void signal_handler(int) {
-  g_stop_requested = true;
-}
+void signal_handler(int) { g_stop_requested = true; }
 
 int main() {
   std::signal(SIGINT, signal_handler);
   std::signal(SIGTERM, signal_handler);
 
+  SqliteLogger db_logger("uam_audit.db");
+  if (!db_logger.initialize()) {
+    std::cerr << "Failed to initialize DB Writer" << std::endl;
+    return EXIT_FAILURE;
+  }
+
   std::unique_ptr<IProcessMonitor> monitor =
       std::make_unique<LinuxProcessMonitor>();
 
-  monitor->set_event_callback([](const ProcessEvent& event) {
+  monitor->set_event_callback([&db_logger](const ProcessEvent& event) {
     std::cout << "[UAM Agent] New process PID: " << event.pid
               << ", process name:" << event.process_name << std::endl;
+    if (!db_logger.push_event(event)) {
+      std::cerr << "[Warning] Lock-free queue is full! Event dropped for PID: "
+                << event.pid << std::endl;
+    }
   });
 
   if (!monitor->initialize()) {

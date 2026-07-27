@@ -1,6 +1,6 @@
 #pragma once
 
-#include "IProcessMonitor.hpp"
+#include "IProcessMonitor.h"
 #include <atomic>
 #include <thread>
 #include <memory>
