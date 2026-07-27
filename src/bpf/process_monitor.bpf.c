@@ -2,10 +2,7 @@
 #include <bpf/bpf_helpers.h>
 #include <bpf/bpf_tracing.h>
 
-struct event_t {
-    unsigned int pid;
-    char comm[16];
-};
+#include "../../include/BpfEvents.h"
 
 struct {
     __uint(type, BPF_MAP_TYPE_RINGBUF);

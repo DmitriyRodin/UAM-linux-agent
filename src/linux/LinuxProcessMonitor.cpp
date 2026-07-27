@@ -1,21 +1,15 @@
-#include "LinuxProcessMonitor.hpp"
+#include "LinuxProcessMonitor.h"
 
 #include <bpf/libbpf.h>
 
 #include <iostream>
 
+#include "BpfEvents.h"
 #include "process_monitor.skel.h"
-
-struct bpf_event_t {
-  unsigned int pid;
-  char comm[16];
-};
 
 LinuxProcessMonitor::LinuxProcessMonitor() = default;
 
-LinuxProcessMonitor::~LinuxProcessMonitor() {
-  stopLinuxProcessMonitor();
-}
+LinuxProcessMonitor::~LinuxProcessMonitor() { stopLinuxProcessMonitor(); }
 
 bool LinuxProcessMonitor::initialize() {
   skel_ = process_monitor_bpf::open();
@@ -84,9 +78,7 @@ bool LinuxProcessMonitor::start() {
   return true;
 }
 
-void LinuxProcessMonitor::stop() {
-  stopLinuxProcessMonitor();
-}
+void LinuxProcessMonitor::stop() { stopLinuxProcessMonitor(); }
 
 void LinuxProcessMonitor::stopLinuxProcessMonitor() {
   if (!is_running_) {
@@ -117,7 +109,7 @@ int LinuxProcessMonitor::handle_ringbuf_event(void* ctx, void* data,
     return 0;
   }
 
-  auto* raw_event = static_cast<const bpf_event_t*>(data);
+  auto* raw_event = static_cast<const event_t*>(data);
 
   ProcessEvent event;
   event.pid = raw_event->pid;
